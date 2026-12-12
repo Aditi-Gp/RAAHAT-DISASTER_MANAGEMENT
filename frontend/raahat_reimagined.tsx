@@ -1302,8 +1302,17 @@ const TacticalMap = ({ selectedFilter, onSelectCity, activeCityId }: { selectedF
         const map = L.map(mapRef.current, { zoomControl: false }).setView([22.5, 78.9], 5);
         mapInstance.current = map;
 
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-          attribution: '&copy; OpenStreetMap &copy; CARTO'
+        const cartoKey = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_CARTO_BASEMAP_KEY;
+        const tileUrl = cartoKey
+          ? `https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(cartoKey)}`
+          : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+        const tileAttribution = cartoKey
+          ? '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+          : '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+
+        L.tileLayer(tileUrl, {
+          attribution: tileAttribution,
+          maxZoom: 19,
         }).addTo(map);
 
         CITIES.forEach(city => {
