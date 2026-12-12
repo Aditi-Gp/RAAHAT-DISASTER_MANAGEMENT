@@ -18,6 +18,7 @@ const disasterRoutes = require("./routes/disasters");
 const uploadRoutes = require("./routes/upload");
 const shelterRoutes = require("./routes/shelter");
 const adminRoutes = require("./routes/admin");
+const routingRoutes = require("./routes/routing");
 
 // Import middleware
 const { errorHandler } = require("./middleware/errorHandler");
@@ -91,6 +92,7 @@ app.use("/api/upload", uploadRoutes);
 app.use("/api/map", disasterRoutes); // Map endpoints are in disasters routes
 app.use("/api/shelters", shelterRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/routing", routingRoutes);
 
 // Default route
 app.get("/", (req, res) => {

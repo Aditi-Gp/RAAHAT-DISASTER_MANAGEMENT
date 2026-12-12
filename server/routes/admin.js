@@ -1,7 +1,9 @@
 const express = require("express");
 const { PrismaClient } = require("@prisma/client");
 const { protect, authorize } = require("../middleware/auth");
-const { body, param, query, validationResult } = require("express-validator");
+const { body, param, validationResult } = require("express-validator");
+
+const { coordinates, geographyPoint } = require("../services/geography");
 
 const router = express.Router();
 const prisma = new PrismaClient();
@@ -124,25 +126,27 @@ router.get(
   "/volunteers/available",
   protect,
   authorize("ADMIN", "SUPER_ADMIN"),
-  [query("longitude").isFloat(), query("latitude").isFloat()],
+  coordinates(),
   async (req, res) => {
     try {
-      const longitude = parseFloat(req.query.longitude);
-      const latitude = parseFloat(req.query.latitude);
-      // Use raw query for geospatial distance
+      const errors = validationResult(req);
+      if (!errors.isEmpty()) {
+        return res.status(400).json({ success: false, message: "Invalid coordinates", errors: errors.array() });
+      }
+      const { longitude, latitude } = req.query;
       const volunteers = await prisma.$queryRaw`
-      SELECT id, "fullName", email, location[0] as longitude, location[1] as latitude,
-        ST_Distance(ST_SetSRID(ST_MakePoint(location[0], location[1]), 4326), ST_SetSRID(ST_MakePoint(${longitude}, ${latitude}), 4326)) as distance_meters
-      FROM users
-      WHERE role = 'VOLUNTEER' AND "isVerified" = true AND "isAvailable" = true AND location IS NOT NULL
-      ORDER BY distance_meters ASC
-    `;
+        SELECT id, "fullName", email, location[0] AS longitude, location[1] AS latitude,
+          ST_Distance(location_geography, ${geographyPoint(longitude, latitude)}) AS distance_meters
+        FROM users
+        WHERE role = 'VOLUNTEER' AND "isVerified" AND "isAvailable"
+          AND location_geography IS NOT NULL
+        ORDER BY distance_meters, id
+      `;
       res.json({ success: true, data: volunteers });
     } catch (error) {
       res.status(500).json({
         success: false,
         message: "Failed to fetch available volunteers",
-        error: error.message,
       });
     }
   }
@@ -182,7 +186,7 @@ router.post(
   "/notify-responders",
   protect,
   authorize("ADMIN", "SUPER_ADMIN"),
-  [body("sosId").isInt().withMessage("Valid SOS ID is required")],
+  [body("sosId").isInt({ min: 1, max: 2147483647 }).bail().toInt().withMessage("Valid SOS ID is required")],
   async (req, res) => {
     try {
       const errors = validationResult(req);
@@ -198,7 +202,7 @@ router.post(
 
       // Fetch SOS location
       const sosRequest = await prisma.$queryRaw`
-        SELECT id, text, location[0] as longitude, location[1] as latitude, category, urgency, "createdAt"
+        SELECT id
         FROM sos_requests 
         WHERE id = ${sosId} AND status = 'NEW'
       `;
@@ -210,62 +214,30 @@ router.post(
         });
       }
 
-      const sos = sosRequest[0];
-      const { latitude, longitude } = sos;
-
-      // Find available volunteers within 10km radius using PostGIS ST_Distance
       const volunteers = await prisma.$queryRaw`
-        SELECT id, "fullName", email, location[0] as longitude, location[1] as latitude,
-        ST_Distance(location, point(${longitude}, ${latitude})) * 111.32 as distance_km
-        FROM users 
-        WHERE role IN ('VOLUNTEER', 'DEPARTMENT') 
-        AND "isAvailable" = true 
-        AND location IS NOT NULL
-        AND ST_Distance(location, point(${longitude}, ${latitude})) * 111.32 <= 10
-        ORDER BY distance_km ASC
+        SELECT u.id, u."fullName",
+          ST_Distance(u.location_geography, s.location_geography) AS "distanceMeters"
+        FROM sos_requests s CROSS JOIN users u
+        WHERE s.id = ${sosId} AND s.status = 'NEW'
+          AND u.role IN ('VOLUNTEER', 'DEPARTMENT') AND u."isVerified" AND u."isAvailable"
+          AND ST_DWithin(u.location_geography, s.location_geography, 10000)
+        ORDER BY "distanceMeters", u.id
         LIMIT 20
       `;
 
-      console.log(
-        `🚨 Found ${volunteers.length} available responders within 10km of SOS ${sosId}`
-      );
-
-      // Broadcast SOS request to nearby volunteers
-      if (global.io && volunteers.length > 0) {
-        const sosNotification = {
-          sosId: sos.id,
-          text: sos.text,
-          location: { latitude, longitude },
-          category: sos.category,
-          urgency: sos.urgency,
-          createdAt: sos.createdAt,
-          estimatedDistance: volunteers[0].distance_km,
-        };
-
-        // Send targeted notifications to each volunteer
-        volunteers.forEach((volunteer) => {
-          global.io.to(`user-${volunteer.id}`).emit("sos-request", {
-            ...sosNotification,
-            volunteerDistance: volunteer.distance_km,
-          });
-          console.log(
-            `📱 Notified volunteer ${
-              volunteer.fullName
-            } (${volunteer.distance_km.toFixed(1)}km away)`
-          );
-        });
-      }
-
+      // Candidate discovery is available, but the legacy socket rooms do not verify recipient identity.
       res.json({
         success: true,
-        message: `Notified ${volunteers.length} responders within 10km radius`,
+        message: "Responder candidates found. Notification delivery is disabled.",
         data: {
           sosId,
-          notifiedVolunteers: volunteers.length,
-          volunteers: volunteers.map((v) => ({
-            id: v.id,
-            name: v.fullName,
-            distance: `${v.distance_km.toFixed(1)}km`,
+          notifiedVolunteers: 0,
+          deliveryEnabled: false,
+          volunteers: volunteers.map(({ id, fullName, distanceMeters }) => ({
+            id,
+            name: fullName,
+            distance: `${(distanceMeters / 1000).toFixed(1)}km`,
+            distanceMeters,
           })),
         },
       });

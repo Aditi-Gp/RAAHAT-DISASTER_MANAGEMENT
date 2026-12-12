@@ -71,7 +71,7 @@ router.post(
       }
 
       // Use raw Prisma query to insert DisasterEvent with native PostgreSQL polygon
-      await prisma.$executeRaw`
+      const createdDisaster = await prisma.$queryRaw`
         INSERT INTO disaster_events ("eventName", "disasterType", "affectedArea", "isActive", "createdAt", "updatedAt")
         VALUES (
           ${eventName},
@@ -81,6 +81,8 @@ router.post(
           NOW(),
           NOW()
         )
+        RETURNING id, "eventName", "disasterType", "isActive", "createdAt", "updatedAt",
+                  "affectedArea"::text as "affectedAreaText"
       `;
       // Parse the PostgreSQL polygon format and convert back to GeoJSON
       let parsedAffectedArea = geoJsonPolygon; // Default to original
@@ -455,9 +457,9 @@ router.get("/map/sos", async (req, res) => {
 });
 
 // @route   GET /api/map/heatmap
-// @desc    Placeholder heatmap endpoint - returns basic disaster data without complex PostGIS queries
+// @desc    Placeholder heatmap endpoint - returns basic disaster data without spatial aggregation
 // @access  Public
-// @note    Simplified version for now, will integrate with Google Maps in the future
+// @note    Prototype placeholder; map rendering uses Leaflet + OSM/CARTO
 router.get("/map/heatmap", async (req, res) => {
   try {
     // Simple query to get active disasters without complex geospatial operations
@@ -497,7 +499,7 @@ router.get("/map/heatmap", async (req, res) => {
         impact = "MEDIUM";
       }
 
-      // Generate placeholder coordinates (will be replaced with Google Maps integration)
+      // Generate placeholder coordinates for prototype heatmap preview
       const baseLatitude = 28.6139; // Delhi center
       const baseLongitude = 77.209;
       const lat = baseLatitude + (Math.random() - 0.5) * 0.5; // Random offset within ~25km radius
@@ -550,7 +552,7 @@ router.get("/map/heatmap", async (req, res) => {
             totalEvents > 0 ? Math.round(totalSOS / totalEvents) : 0,
         },
         timestamp: new Date().toISOString(),
-        note: "Placeholder data - will be enhanced with Google Maps integration",
+        note: "Placeholder data - prototype heatmap endpoint",
       },
     });
   } catch (error) {

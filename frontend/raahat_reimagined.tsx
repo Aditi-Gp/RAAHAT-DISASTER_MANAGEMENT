@@ -92,7 +92,6 @@ interface DisasterPhoto {
   stat: string;
   imgUrl: string;
   description: string;
-  actionPrompt: string;
 }
 
 const DISASTER_PHOTOS: DisasterPhoto[] = [
@@ -107,7 +106,6 @@ const DISASTER_PHOTOS: DisasterPhoto[] = [
     stat: '1,420 Hectares Protected • 0 Human Loss',
     imgUrl: 'https://images.unsplash.com/photo-1634009653379-a97409ee15de?q=80&w=870&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
     description: 'Aerial tankers work the ridge while thermal drones guide crews toward the next hot spot.',
-    actionPrompt: 'Request Air Tanker Support',
   },
   {
     id: 'p-earthquake',
@@ -120,7 +118,6 @@ const DISASTER_PHOTOS: DisasterPhoto[] = [
     stat: '48 Survivors Extracted • 320 Tents Erected',
     imgUrl: 'https://images.unsplash.com/photo-1610774149656-f4d74dafa99b?q=80&w=612&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
     description: 'Canine teams and acoustic gear lead rescuers through collapsed masonry to the field trauma station.',
-    actionPrompt: 'Request Search & Rescue Team',
   },
   {
     id: 'p-typhoon',
@@ -133,7 +130,6 @@ const DISASTER_PHOTOS: DisasterPhoto[] = [
     stat: '34 Storm Refuges • 18,200 Meals Served',
     imgUrl: 'https://images.unsplash.com/photo-1527482797697-8795b05a13fe?auto=format&fit=crop&w=800&q=80',
     description: 'Reinforced shelters, standby power, and warm kits keep coastal families ahead of the storm.',
-    actionPrompt: 'Locate Nearest Cyclone Haven',
   },
   {
     id: 'p-flood',
@@ -146,7 +142,6 @@ const DISASTER_PHOTOS: DisasterPhoto[] = [
     stat: '42 Zodiac Boats • 4,820 Rescued',
     imgUrl: 'https://images.unsplash.com/photo-1547683905-f686c993aae5?auto=format&fit=crop&w=800&q=80',
     description: 'Inflatable boats move through eight-foot water to reach families, elders, and pets on isolated rooftops.',
-    actionPrompt: 'Deploy Boat to My Landmark',
   },
   {
     id: 'p-medical',
@@ -159,7 +154,6 @@ const DISASTER_PHOTOS: DisasterPhoto[] = [
     stat: '68 Medical Tents • 2,400+ Patients Treated',
     imgUrl: 'https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?auto=format&fit=crop&w=800&q=80',
     description: 'Doctors and paramedics bring oxygen, burn care, and IV fluids directly to the relief camp.',
-    actionPrompt: 'Request Paramedic Video Connect',
   },
   {
     id: 'p-water',
@@ -172,7 +166,6 @@ const DISASTER_PHOTOS: DisasterPhoto[] = [
     stat: '4.8M Liters Dispatched • 12K Food Bags',
     imgUrl: 'https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=800&q=80',
     description: 'Mobile filtration units turn local river water into safe drinking water for cut-off communities.',
-    actionPrompt: 'Order Water Bowser Truck',
   },
 ];
 
@@ -429,7 +422,7 @@ const GlobalStyles = () => (
     .rh-process-section { max-width: 1280px; margin: 34px auto 0; padding: 22px 24px 24px; border-radius: 24px; background: linear-gradient(120deg, #0B2926, #123F3A); box-shadow: 0 18px 36px -18px rgba(5, 24, 22, 0.55); }
     .rh-process-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 4px 8px; }
     .rh-process-heading-label { display: inline-flex; align-items: center; gap: 12px; color: #D8F5EF; font: 800 12px 'JetBrains Mono', monospace; text-transform: uppercase; letter-spacing: 0.1em; }
-    .rh-process-heading-label::after { content: 'LIVE FLOW'; padding: 4px 8px; border: 1px solid rgba(143, 228, 216, 0.4); border-radius: 5px; color: #8FE4D8; font-size: 9px; letter-spacing: 0.08em; }
+    .rh-process-heading-label::after { content: 'DEMO'; padding: 4px 8px; border: 1px solid rgba(143, 228, 216, 0.4); border-radius: 5px; color: #8FE4D8; font-size: 9px; letter-spacing: 0.08em; }
 
     /* Action Hub Chips */
     .rh-action-hub {
@@ -473,7 +466,7 @@ const GlobalStyles = () => (
     }
     @keyframes rh-step-pulse { 0%, 100% { transform: scale(0.9); opacity: 0.2; } 50% { transform: scale(1.08); opacity: 0.5; } }
 
-    /* Live Response Status */
+    /* Simulated Response Status */
     .rh-metaphor-section { max-width: 1280px; margin: 32px auto 60px; padding: 0 36px; }
     .rh-metaphor-card {
       background: linear-gradient(145deg, #FFFFFF 0%, #F4FBFA 65%, #E5F5F2 100%);
@@ -1208,7 +1201,7 @@ const BurningToComfort3D = ({ isExtinguished, onToggle }: { isExtinguished: bool
           {isExtinguished ? <IconDroplets size={16} /> : <IconFlame size={16} />}
           {isExtinguished ? 'Response Stabilized' : 'Incident Response Required'}
         </div>
-        <div className="rh-response-eyebrow"><IconShield size={14} /> Live response status</div>
+        <div className="rh-response-eyebrow"><IconShield size={14} /> Simulated response status</div>
         
         <h3 className="rh-font-serif" style={{ fontSize: '34px', color: 'var(--primary-900)', margin: '0 0 14px', lineHeight: 1.15 }}>
           {isExtinguished ? (
@@ -1217,7 +1210,7 @@ const BurningToComfort3D = ({ isExtinguished, onToggle }: { isExtinguished: bool
             <span>Every alert becomes a <span className="rh-hi-amber">coordinated response</span>.</span>
           )}
         </h3>
-        <div className="rh-response-status"><span>Incident: Mumbai Coast Floods</span><strong>{isExtinguished ? 'Monitoring' : 'Dispatching'}</strong></div>
+        <div className="rh-response-status"><span>Simulated incident: Mumbai Coast Floods</span><strong>{isExtinguished ? 'Monitoring' : 'Dispatching'}</strong></div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px', marginBottom: '24px' }}>
           <div style={{ background: '#FFFFFF', padding: '12px', borderRadius: '14px', border: '1.5px solid var(--line)' }}>
@@ -1233,7 +1226,7 @@ const BurningToComfort3D = ({ isExtinguished, onToggle }: { isExtinguished: bool
             </strong>
           </div>
           <div style={{ background: '#FFFFFF', padding: '12px', borderRadius: '14px', border: '1.5px solid var(--line)' }}>
-            <span style={{ fontSize: '11px', color: 'var(--slate)', textTransform: 'uppercase', fontWeight: 800, fontFamily: 'JetBrains Mono' }}>Citizens Safe</span>
+            <span style={{ fontSize: '11px', color: 'var(--slate)', textTransform: 'uppercase', fontWeight: 800, fontFamily: 'JetBrains Mono' }}>Simulated rescue count</span>
             <strong style={{ display: 'block', fontSize: '18px', color: 'var(--primary-700)' }}>4,820 Rescued</strong>
           </div>
         </div>
@@ -1346,7 +1339,7 @@ const TacticalMap = ({ selectedFilter, onSelectCity, activeCityId }: { selectedF
                 ${city.issueShort}
               </div>
               <div style="border-top: 1px solid #E6F3F1; padding-top: 6px; font-size: 11px; color: #0F766E; font-weight: 700;">
-                Deployment: ${city.teamsDeployed}
+                Simulated deployment: ${city.teamsDeployed}
               </div>
             </div>
           `;
@@ -1406,13 +1399,11 @@ export default function RaahatApp() {
   const [selectedPhotoModal, setSelectedPhotoModal] = useState<DisasterPhoto | null>(null);
   const [showSosModal, setShowSosModal] = useState(false);
   const [sosSubmitted, setSosSubmitted] = useState(false);
-  const [copyFeedback, setCopyFeedback] = useState(false);
   const galleryScrollRef = useRef<HTMLDivElement>(null);
 
-  const handleCopyHotline = () => {
-    navigator.clipboard.writeText('1070');
-    setCopyFeedback(true);
-    setTimeout(() => setCopyFeedback(false), 2000);
+  const openSosDemo = () => {
+    setSosSubmitted(false);
+    setShowSosModal(true);
   };
 
   const handleMapFilterClick = (filterKey: string, cityId?: string) => {
@@ -1441,16 +1432,18 @@ export default function RaahatApp() {
     <div className="rh-app">
       <GlobalStyles />
 
-      {/* Top 24/7 Ticker */}
+      {/* Demo notice and primary SOS action */}
       <div className="rh-top-ticker">
-        <span className="tag">Live Humanitarian Grid</span>
+        <span className="tag">Raahat demo</span>
         <span className="rh-pulse-dot" />
-        <span>14 Disaster Sectors Operational • Wildfire Aerial Tankers &amp; Flood Inflatables Mobilized</span>
+        <span id="demo-notice">Demo using simulated incident data. This site does not dispatch emergency services.</span>
         <button
-          onClick={() => setShowSosModal(true)}
+          onClick={openSosDemo}
+          type="button"
+          aria-describedby="demo-notice"
           style={{ background: '#FFFFFF', color: '#0F766E', border: 'none', padding: '4px 14px', borderRadius: '999px', fontSize: '11px', fontWeight: 800, cursor: 'pointer', fontFamily: 'JetBrains Mono' }}
         >
-          SOS Request
+          Try SOS demo
         </button>
       </div>
 
@@ -1463,19 +1456,10 @@ export default function RaahatApp() {
             <span>Comfort &amp; Rescue Grid</span>
           </div>
         </a>
-        <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-          <button className="rh-btn-outline" onClick={handleCopyHotline} style={{ padding: '10px 18px', fontSize: '13px' }}>
         <div className="rh-header-actions">
-          <button className="rh-btn-outline rh-btn-hotline" onClick={handleCopyHotline}>
-            <IconPhoneCall size={16} />
-            <span>{copyFeedback ? 'Copied 1070!' : 'Emergency: 1070'}</span>
-            <span className="rh-hotline-text">{copyFeedback ? 'Copied 1070!' : 'Emergency: 1070'}</span>
-          </button>
-          <button className="rh-btn-sos" onClick={() => setShowSosModal(true)}>
-            <IconAlertCircle size={16} /> Request Immediate Rescue
-          <button className="rh-btn-sos rh-btn-header-sos" onClick={() => setShowSosModal(true)}>
+          <button type="button" className="rh-btn-sos rh-btn-header-sos" onClick={openSosDemo} aria-describedby="demo-notice">
             <IconAlertCircle size={16} />
-            <span className="rh-header-sos-text">Request Immediate Rescue</span>
+            <span className="rh-header-sos-text">Try SOS demo</span>
           </button>
         </div>
       </header>
@@ -1486,7 +1470,7 @@ export default function RaahatApp() {
           <div className="rh-hero-copy">
             <div className="rh-hero-eyebrow">
               <span className="rh-pulse-dot" />
-              <span>National Disaster Command • 24/7 Active</span>
+              <span>Disaster response simulation</span>
             </div>
             
             <h2 className="rh-font-display">
@@ -1497,47 +1481,21 @@ export default function RaahatApp() {
             </h2>
             
             <p>
-              Raahat connects people to the right team, the safest route, and the relief already in motion.
+              Explore a sample SOS, incident map and relief scenarios.
             </p>
-
-            {/* Direct-Action Hub */}
-            {/*
-            <div className="rh-action-hub">
-              <div className="rh-action-chip" onClick={() => setShowSosModal(true)}>
-                <strong>Instant SOS</strong>
-                <span>Dispatch in &lt; 12 mins</span>
-                <span className="rh-font-mono">ETA &lt; 12 MINS</span>
-              </div>
-              <div className="rh-action-chip" onClick={() => handleMapFilterClick('flood', 'mumbai')}>
-                <strong>Flood Rescue</strong>
-                <span>42 Zodiacs in Mumbai</span>
-                <span className="rh-font-mono">42 ZODIACS ACTIVE</span>
-              </div>
-              <div className="rh-action-chip" onClick={() => handleMapFilterClick('smog', 'delhi')}>
-                <strong>Smog &amp; O₂ Aid</strong>
-                <span>800 Purifiers in Delhi</span>
-                <span className="rh-font-mono">800 PURIFIERS ON</span>
-              </div>
-              <div className="rh-action-chip" onClick={() => handleMapFilterClick('cyclone', 'chennai')}>
-                <strong>Cyclone Havens</strong>
-                <span>34 Refuges in Chennai</span>
-                <span className="rh-font-mono">34 REFUGES OPEN</span>
-              </div>
-            </div>
-*/}
 
             <div className="rh-hero-actions">
               <button className="rh-btn-teal" onClick={() => {
                 const el = document.getElementById('field-photos');
                 if (el) el.scrollIntoView({ behavior: 'smooth' });
               }}>
-                <IconCamera size={18} /> See field response
+                <IconCamera size={18} /> See relief scenarios
               </button>
               <button className="rh-btn-outline" onClick={() => {
                 const el = document.getElementById('interactive-map');
                 if (el) el.scrollIntoView({ behavior: 'smooth' });
               }}>
-                <IconMapIcon size={18} /> Open crisis map
+                <IconMapIcon size={18} /> Open simulated incident map
               </button>
             </div>
           </div>
@@ -1547,12 +1505,12 @@ export default function RaahatApp() {
             <div className="rh-hero-image-card">
               <img
                 src="https://images.unsplash.com/photo-1547683905-f686c993aae5?auto=format&fit=crop&w=900&q=80"
-                alt="Amphibious flood rescue crew"
+                alt="Illustrative flood relief photograph"
                 className="rh-hero-image"
               />
               <div className="rh-hero-image-caption">
-                <strong>NDRF + Raahat response unit</strong>
-                <span>Assam and western sector flood deployment</span>
+                <strong>Flood relief scenario</strong>
+                <span>Illustrative photograph</span>
               </div>
             </div>
           </div>
@@ -1563,24 +1521,24 @@ export default function RaahatApp() {
           <div className="rh-process-heading">
             <div className="rh-process-heading-label">
             <span className="rh-pulse-dot" />
-              <span>Response sequence</span>
+              <span>Simulated response sequence</span>
             </div>
           </div>
         <div className="rh-process-bar rh-shadow-sm">
           <div className="rh-step-item">
             <div className="rh-step-visual signal"><IconAlertCircle size={27} /><div className="rh-step-num">01</div></div>
             <div className="rh-step-label">SOS Signal</div>
-            <div className="rh-step-detail">&lt; 30s satellite ping</div>
+            <div className="rh-step-detail">Sample incident report</div>
           </div>
           <div className="rh-step-item">
             <div className="rh-step-visual triage"><IconSparkles size={27} /><div className="rh-step-num">02</div></div>
             <div className="rh-step-label">AI Triage</div>
-            <div className="rh-step-detail">Severity &amp; medical routing</div>
+            <div className="rh-step-detail">Example severity category</div>
           </div>
           <div className="rh-step-item">
             <div className="rh-step-visual deploy"><IconPhoneCall size={27} /><div className="rh-step-num">03</div></div>
             <div className="rh-step-label">Teams Mobilized</div>
-            <div className="rh-step-detail">Average response &lt; 12 mins</div>
+            <div className="rh-step-detail">Simulated arrival time</div>
           </div>
           <div className="rh-step-item">
             <div className="rh-step-visual safe"><IconHeartHandshake size={27} /><div className="rh-step-num">04</div></div>
@@ -1606,13 +1564,13 @@ export default function RaahatApp() {
         <div className="rh-gallery-header">
           <div>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 800, color: '#8FE4D8', textTransform: 'uppercase', letterSpacing: '0.08em', fontFamily: 'JetBrains Mono' }}>
-              <IconCamera size={15} /> Field notes / Relief grid
+              <IconCamera size={15} /> Illustrated relief scenarios
             </div>
             <h3 className="rh-font-serif" style={{ fontSize: '36px', color: 'var(--primary-900)', margin: '6px 0 0' }}>
               What Relief Looks Like
             </h3>
             <p style={{ color: 'var(--slate)', fontSize: '15px', margin: '4px 0 0' }}>
-              A visual record of the crews, shelters, and supplies moving where they are needed most.
+              Illustrative photos, sample incidents and simulated relief metrics.
             </p>
           </div>
 
@@ -1624,7 +1582,7 @@ export default function RaahatApp() {
             {/* Filter Chips */}
             <div className="rh-filter-chips">
             <button className={`rh-filter-btn ${selectedPhotoCategory === 'all' ? 'active' : ''}`} onClick={() => setSelectedPhotoCategory('all')}>
-              All Operations (6)
+              All scenarios (6)
             </button>
             <button className={`rh-filter-btn ${selectedPhotoCategory === 'wildfire' ? 'active' : ''}`} onClick={() => setSelectedPhotoCategory('wildfire')}>
               Forest Fires
@@ -1656,7 +1614,7 @@ export default function RaahatApp() {
               <div className="rh-photo-img-wrap">
                 <img src={photo.imgUrl} alt={photo.title} className="rh-photo-img" />
                 <span className={`rh-photo-status-badge rh-badge-${photo.tagColor}`}>
-                  {photo.status}
+                  Simulated: {photo.status}
                 </span>
                 <span className="rh-photo-index">FIELD LOG / {String(index + 1).padStart(2, '0')}</span>
               </div>
@@ -1672,13 +1630,13 @@ export default function RaahatApp() {
                 <h4>{photo.title}</h4>
                 <p>{photo.description}</p>
                 <div className="rh-photo-stat">
-                  {photo.stat}
+                  Simulated: {photo.stat}
                 </div>
                 <button
                   className="rh-btn-outline"
                   style={{ width: '100%', justifyContent: 'center', padding: '10px 16px', fontSize: '13px', fontWeight: 800 }}
                 >
-                  {photo.actionPrompt}
+                  View scenario
                 </button>
               </div>
             </div>
@@ -1691,16 +1649,16 @@ export default function RaahatApp() {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '16px', flexWrap: 'wrap', gap: '12px' }}>
           <div>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 800, color: 'var(--primary-700)', textTransform: 'uppercase', letterSpacing: '0.08em', fontFamily: 'JetBrains Mono' }}>
-              <IconMapIcon size={14} /> Real-Time Geographic Crisis Radar
+              <IconMapIcon size={14} /> Simulated incident map
             </div>
             <h3 className="rh-font-serif" style={{ fontSize: '34px', color: 'var(--primary-900)', margin: '4px 0 0' }}>
-              Active Pinpoints &amp; Field Hubs
+              Sample incidents and response hubs
             </h3>
           </div>
 
           <div className="rh-filter-chips">
             <button className={`rh-filter-btn ${selectedMapFilter === 'all' ? 'active' : ''}`} onClick={() => handleMapFilterClick('all')}>
-              All Regions (5)
+              All sample locations (5)
             </button>
             <button className={`rh-filter-btn ${selectedMapFilter === 'flood' ? 'active' : ''}`} onClick={() => handleMapFilterClick('flood', 'mumbai')}>
               Floods (Mumbai)
@@ -1727,12 +1685,12 @@ export default function RaahatApp() {
       </section>
 
       {/* Persistent Floating Quick SOS Dispatch Action */}
-      <div className="rh-floating-sos" onClick={() => setShowSosModal(true)}>
+      <button type="button" className="rh-floating-sos" onClick={openSosDemo} aria-describedby="demo-notice">
         <span className="rh-pulse-dot" style={{ background: '#FFFFFF' }} />
         <span style={{ fontWeight: 800, fontSize: '14px', letterSpacing: '0.02em', fontFamily: 'Plus Jakarta Sans' }}>
-          NEED URGENT RESCUE? TAP SOS
+          TRY SOS DEMO
         </span>
-      </div>
+      </button>
 
       {/* Incident Detail Modal (from photo click) */}
       {selectedPhotoModal && (
@@ -1740,7 +1698,7 @@ export default function RaahatApp() {
           <div className="rh-modal-card" onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
               <span className={`rh-photo-status-badge rh-badge-${selectedPhotoModal.tagColor}`} style={{ position: 'static' }}>
-                {selectedPhotoModal.status}
+                Simulated: {selectedPhotoModal.status}
               </span>
               <button onClick={() => setSelectedPhotoModal(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--slate)' }}>
                 <IconX size={20} />
@@ -1766,7 +1724,7 @@ export default function RaahatApp() {
 
             <div style={{ padding: '12px 16px', background: 'var(--primary-50)', borderRadius: '14px', border: '1.5px solid var(--primary-200)', marginBottom: '20px' }}>
               <strong style={{ color: 'var(--primary-900)', fontSize: '13px', display: 'block', marginBottom: '4px', fontFamily: 'JetBrains Mono' }}>
-                Operational Metrics:
+                Simulated metrics
               </strong>
               <div style={{ fontSize: '13px', color: 'var(--primary-700)', fontWeight: 700 }}>
                 {selectedPhotoModal.stat}
@@ -1777,9 +1735,9 @@ export default function RaahatApp() {
               <button
                 className="rh-btn-sos"
                 style={{ flex: 1, justifyContent: 'center' }}
-                onClick={() => { setSelectedPhotoModal(null); setShowSosModal(true); }}
+                onClick={() => { setSelectedPhotoModal(null); openSosDemo(); }}
               >
-                Request Dispatch Here
+                Try SOS demo
               </button>
               <button
                 className="rh-btn-outline"
@@ -1803,8 +1761,8 @@ export default function RaahatApp() {
                   <IconAlertCircle size={20} />
                 </div>
                 <div>
-                  <h4 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: 'var(--primary-900)' }}>Emergency Dispatch Signal</h4>
-                  <span style={{ fontSize: '12px', color: 'var(--slate)' }}>Connected to nearest Raahat command unit</span>
+                  <h4 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: 'var(--primary-900)' }}>SOS simulation</h4>
+                  <span style={{ fontSize: '12px', color: 'var(--slate)' }}>Demo using simulated incident data. This site does not dispatch emergency services.</span>
                 </div>
               </div>
               <button onClick={() => setShowSosModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--slate)' }}>
@@ -1817,21 +1775,19 @@ export default function RaahatApp() {
                 <div style={{ width: '64px', height: '64px', borderRadius: '50%', background: '#ECFDF5', color: '#059669', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
                   <IconCheck size={36} />
                 </div>
-                <h4 style={{ margin: '0 0 8px', fontSize: '22px', color: 'var(--primary-900)' }}>Dispatch Confirmed!</h4>
+                <h4 style={{ margin: '0 0 8px', fontSize: '22px', color: 'var(--primary-900)' }}>Simulation complete</h4>
                 <p style={{ color: 'var(--slate)', fontSize: '14px', margin: '0 0 20px', lineHeight: 1.6 }}>
-                  Incident ticket <strong>#RH-9428</strong> generated. Nearest amphibious &amp; medical rapid unit en route. Estimated arrival: <strong>11 minutes</strong>.
+                  Sample ticket <strong>#RH-9428</strong>. Example arrival estimate: <strong>11 minutes (simulated)</strong>.
                 </p>
                 <button className="rh-btn-teal" onClick={() => { setSosSubmitted(false); setShowSosModal(false); }} style={{ width: '100%', justifyContent: 'center' }}>
-                  Return to Live Grid
+                  Close simulation
                 </button>
               </div>
             ) : (
               <form onSubmit={(e) => { e.preventDefault(); setSosSubmitted(true); }}>
                 <div style={{ marginBottom: '14px' }}>
-                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, marginBottom: '6px', color: 'var(--primary-900)' }}>
-                    Type of Disaster
-                  </label>
-                  <select style={{ width: '100%', padding: '12px', borderRadius: '12px', border: '1.5px solid var(--line)', background: '#F8FAFC', fontSize: '14px', fontFamily: 'inherit', fontWeight: 600 }}>
+                  <label htmlFor="demo-disaster" style={{ display: 'block', fontSize: '13px', fontWeight: 700, marginBottom: '6px', color: 'var(--primary-900)' }}>Sample disaster</label>
+                  <select id="demo-disaster" style={{ width: '100%', padding: '12px', borderRadius: '12px', border: '1.5px solid var(--line)', background: '#F8FAFC', fontSize: '14px', fontFamily: 'inherit', fontWeight: 600 }}>
                     <option>Forest Fire / Encroaching Smoke</option>
                     <option>Severe Waterlogging / Flood Trapped</option>
                     <option>Structural Rubble / Earthquake Extraction</option>
@@ -1840,32 +1796,8 @@ export default function RaahatApp() {
                   </select>
                 </div>
 
-                <div style={{ marginBottom: '14px' }}>
-                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, marginBottom: '6px', color: 'var(--primary-900)' }}>
-                    Location / Landmark
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. Sector 14, Near Ridge Road or GPS"
-                    style={{ width: '100%', padding: '12px', borderRadius: '12px', border: '1.5px solid var(--line)', fontSize: '14px', fontFamily: 'inherit' }}
-                  />
-                </div>
-
-                <div style={{ marginBottom: '20px' }}>
-                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, marginBottom: '6px', color: 'var(--primary-900)' }}>
-                    Contact Phone Number
-                  </label>
-                  <input
-                    type="tel"
-                    required
-                    placeholder="+91 98765 43210"
-                    style={{ width: '100%', padding: '12px', borderRadius: '12px', border: '1.5px solid var(--line)', fontSize: '14px', fontFamily: 'inherit' }}
-                  />
-                </div>
-
                 <button type="submit" className="rh-btn-sos" style={{ width: '100%', justifyContent: 'center', padding: '14px' }}>
-                  Confirm &amp; Dispatch Immediate Rescue
+                  Run SOS simulation
                 </button>
               </form>
             )}
@@ -1881,9 +1813,9 @@ export default function RaahatApp() {
               <div style={{ width: '30px', height: '30px', borderRadius: '8px', background: 'var(--primary-600)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff' }}>
                 <IconHeartHandshake size={16} />
               </div>
-              <strong className="rh-font-display" style={{ color: 'var(--primary-900)', fontSize: '20px' }}>Raahat Emergency Grid</strong>
+              <strong className="rh-font-display" style={{ color: 'var(--primary-900)', fontSize: '20px' }}>Raahat disaster response demo</strong>
             </div>
-            <small style={{ color: 'var(--slate)' }}>Rapid decentralized disaster mitigation and humanitarian relief.</small>
+            <small style={{ color: 'var(--slate)' }}>A demonstration of disaster response workflows.</small>
           </div>
 
           {/* Prominent Creator Credit: Created by Aditi Gupta */}
@@ -1892,11 +1824,6 @@ export default function RaahatApp() {
             <span>Created by <strong>Aditi Gupta</strong></span>
           </div>
 
-          <div style={{ display: 'flex', gap: '10px' }}>
-            <button className="rh-btn-outline" onClick={handleCopyHotline} style={{ padding: '8px 16px', fontSize: '13px' }}>
-              <IconPhoneCall size={14} /> National Helpline: 1070
-            </button>
-          </div>
         </div>
       </footer>
     </div>
