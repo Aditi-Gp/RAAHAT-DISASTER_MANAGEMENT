@@ -23,12 +23,11 @@ export const HomePage = () => {
       <section className="py-20 px-4">
         <div className="max-w-7xl mx-auto text-center">
           <h1 className="text-4xl md:text-6xl font-bold text-gray-900 mb-6">
-            Emergency Response at
-            <span className="text-red-600"> Lightning Speed</span>
+            Raahat Disaster Response Prototype
           </h1>
           <p className="text-xl text-gray-600 mb-8 max-w-3xl mx-auto">
-            Raahat connects disaster victims, volunteers, and emergency services in real-time, 
-            ensuring rapid response and coordinated relief efforts when every second counts.
+            Explore SOS reporting, operator workflows and an example incident map.
+            This site does not dispatch emergency services.
           </p>
         </div>
       </section>
@@ -37,9 +36,9 @@ export const HomePage = () => {
       <section className="px-4 pb-12">
         <div className="max-w-7xl mx-auto">
           <div className="mb-5 text-center">
-            <h2 className="text-3xl font-bold text-gray-900 mb-2">Live Response Area</h2>
+            <h2 className="text-3xl font-bold text-gray-900 mb-2">Example Incident Map</h2>
             <p className="text-gray-600">
-              Real-time disaster awareness for Delhi and surrounding emergency response zones.
+              Sample marker for Delhi.
             </p>
           </div>
           <div className="h-[420px] w-full overflow-hidden rounded-2xl border border-slate-200 shadow-lg">
@@ -49,7 +48,7 @@ export const HomePage = () => {
                 url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
               />
               <Marker position={center} icon={defaultIcon}>
-                <Popup>Raahat emergency response zone</Popup>
+                <Popup>Example response zone</Popup>
               </Marker>
             </MapContainer>
           </div>
@@ -76,7 +75,7 @@ export const HomePage = () => {
               </CardHeader>
               <CardContent>
                 <CardDescription>
-                  Instant emergency alerts with GPS location tracking for immediate response coordination
+                  Location-based SOS reports in the prototype
                 </CardDescription>
               </CardContent>
             </Card>
@@ -88,7 +87,7 @@ export const HomePage = () => {
               </CardHeader>
               <CardContent>
                 <CardDescription>
-                  Verified volunteer network with skill-based matching for efficient disaster response
+                  Volunteer accounts and manual assignment in the prototype
                 </CardDescription>
               </CardContent>
             </Card>
@@ -96,11 +95,11 @@ export const HomePage = () => {
             <Card className="border-2 hover:border-blue-200 transition-colors">
               <CardHeader className="text-center">
                 <Activity className="h-12 w-12 text-blue-600 mx-auto mb-4" />
-                <CardTitle>Live Monitoring</CardTitle>
+                <CardTitle>Incident Map</CardTitle>
               </CardHeader>
               <CardContent>
                 <CardDescription>
-                  Interactive disaster heat maps with real-time updates and impact assessment
+                  Interactive map for exploring incident locations
                 </CardDescription>
               </CardContent>
             </Card>

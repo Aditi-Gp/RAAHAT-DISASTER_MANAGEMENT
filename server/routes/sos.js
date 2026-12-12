@@ -1,8 +1,10 @@
 const express = require("express");
-const { PrismaClient } = require("@prisma/client");
+const { Prisma, PrismaClient } = require("@prisma/client");
 const { protect, authorize } = require("../middleware/auth");
-const { body, validationResult, query } = require("express-validator");
+const { body, param, validationResult, query } = require("express-validator");
 const aiService = require("../services/aiService");
+
+const { coordinates, radiusInMeters, geographyPoint } = require("../services/geography");
 
 const router = express.Router();
 const prisma = new PrismaClient();
@@ -10,6 +12,8 @@ const prisma = new PrismaClient();
 // Validation middleware for SOS creation (simplified - AI will classify)
 const sosValidation = [
   body("text")
+    .isString()
+    .bail()
     .isLength({ min: 10, max: 1000 })
     .withMessage("SOS text must be between 10 and 1000 characters"),
 ];
@@ -38,10 +42,11 @@ router.post("/", protect, sosValidation, async (req, res) => {
       WHERE id = ${userId} AND location IS NOT NULL
     `;
 
+    const user = userWithLocation[0];
     if (
-      !userWithLocation ||
-      userWithLocation.length === 0 ||
-      !userWithLocation[0].latitude
+      !user ||
+      !Number.isFinite(user.latitude) || Math.abs(user.latitude) > 90 ||
+      !Number.isFinite(user.longitude) || Math.abs(user.longitude) > 180
     ) {
       return res.status(400).json({
         success: false,
@@ -50,7 +55,6 @@ router.post("/", protect, sosValidation, async (req, res) => {
       });
     }
 
-    const user = userWithLocation[0];
     const { latitude, longitude } = user;
 
     // Call AI service to classify the SOS text
@@ -136,18 +140,9 @@ router.get(
       .optional()
       .isIn(["NEW", "ASSIGNED", "RESOLVED"])
       .withMessage("Invalid status"),
-    query("latitude")
-      .optional()
-      .isFloat({ min: -90, max: 90 })
-      .withMessage("Invalid latitude"),
-    query("longitude")
-      .optional()
-      .isFloat({ min: -180, max: 180 })
-      .withMessage("Invalid longitude"),
-    query("radius")
-      .optional()
-      .isFloat({ min: 0 })
-      .withMessage("Radius must be positive"),
+    ...coordinates(true),
+    radiusInMeters(),
+    query("sort").optional().isString().bail().isIn(["priority", "distance"]),
   ],
   async (req, res) => {
     try {
@@ -160,18 +155,6 @@ router.get(
         });
       }
 
-      // Check if user has permission (Admin/Volunteer)
-      if (
-        !["ADMIN", "VOLUNTEER", "DEPARTMENT", "SUPER_ADMIN"].includes(
-          req.user.role
-        )
-      ) {
-        return res.status(403).json({
-          success: false,
-          message: "Access denied. Insufficient permissions.",
-        });
-      }
-
       const {
         page = 1,
         limit = 10,
@@ -179,79 +162,59 @@ router.get(
         latitude,
         longitude,
         radius = 10000, // 10km default radius in meters
+        sort = "priority",
       } = req.query;
 
+      if ((latitude === undefined) !== (longitude === undefined)) {
+        return res.status(400).json({
+          success: false,
+          message: "Provide both latitude and longitude",
+        });
+      }
+
+      const hasCenter = latitude !== undefined;
+      if (!hasCenter && (sort === "distance" || req.query.radius !== undefined)) {
+        return res.status(400).json({
+          success: false,
+          message: "Provide coordinates for radius filtering or distance sorting",
+        });
+      }
+
       const offset = (page - 1) * limit;
-      let whereClause = "";
-      let params = [];
-
-      // Build WHERE clause
-      if (status) {
-        whereClause += `WHERE s.status = $${params.length + 1}`;
-        params.push(status);
+      const filters = [];
+      if (status) filters.push(Prisma.sql`s.status = ${status}::"SOSStatus"`);
+      if (hasCenter) {
+        filters.push(Prisma.sql`ST_DWithin(s.location_geography, search.center, ${Number(radius)})`);
       }
+      const search = hasCenter
+        ? Prisma.sql`CROSS JOIN (SELECT ${geographyPoint(longitude, latitude)} AS center) search`
+        : Prisma.empty;
+      const distance = hasCenter
+        ? Prisma.sql`, ST_Distance(s.location_geography, search.center) AS "distanceMeters"`
+        : Prisma.empty;
+      const where = filters.length ? Prisma.sql`WHERE ${Prisma.join(filters, " AND ")}` : Prisma.empty;
+      const distanceOrder = sort === "distance" ? Prisma.sql`"distanceMeters",` : Prisma.empty;
 
-      // Add geospatial filtering if coordinates provided
-      if (latitude && longitude) {
-        // Using PostgreSQL point distance operator for native point type
-        // Distance is calculated in degrees, so we convert meters to degrees (approximately)
-        const radiusInDegrees = parseFloat(radius) / 111000; // 1 degree ≈ 111km
-        const geoCondition = `${
-          whereClause ? "AND" : "WHERE"
-        } s.location <-> point($${params.length + 1}, $${
-          params.length + 2
-        }) <= $${params.length + 3}`;
-        whereClause += geoCondition;
-        params.push(parseFloat(longitude));
-        params.push(parseFloat(latitude));
-        params.push(radiusInDegrees);
-      }
-
-      const query = `
-        SELECT 
-          s.id,
-          s.text,
-          s.location[0] as longitude,
-          s.location[1] as latitude,
-          s.status,
-          s.category,
-          s.urgency,
-          s."createdAt",
-          s."updatedAt",
-          u."fullName" as "createdBy",
-          a."fullName" as "assignedTo"
+      const sosRequests = await prisma.$queryRaw`
+        SELECT s.id, s.text, s.location[0] as longitude, s.location[1] as latitude,
+          s.status, s.category, s.urgency, s."createdAt", s."updatedAt",
+          u."fullName" as "createdBy", a."fullName" as "assignedTo"
+          ${distance}
         FROM sos_requests s
         JOIN users u ON s."createdById" = u.id
         LEFT JOIN users a ON s."assignedToId" = a.id
-        ${whereClause}
-        ORDER BY 
-          CASE s.urgency 
-            WHEN 'Critical' THEN 1 
-            WHEN 'High' THEN 2 
-            WHEN 'Medium' THEN 3 
-            WHEN 'Low' THEN 4 
-          END,
-          s."createdAt" DESC
-        LIMIT $${params.length + 1} OFFSET $${params.length + 2}
+        ${search}
+        ${where}
+        ORDER BY ${distanceOrder}
+          CASE s.urgency WHEN 'Critical' THEN 1 WHEN 'High' THEN 2
+            WHEN 'Medium' THEN 3 WHEN 'Low' THEN 4 END,
+          s."createdAt" DESC, s.id DESC
+        LIMIT ${Number(limit)} OFFSET ${offset}
       `;
 
-      params.push(parseInt(limit), offset);
-
-      const sosRequests = await prisma.$queryRawUnsafe(query, ...params);
-
-      // Get total count
-      const countQuery = `
-        SELECT COUNT(*) as total
-        FROM sos_requests s
-        JOIN users u ON s."createdById" = u.id
-        ${whereClause}
+      const totalResult = await prisma.$queryRaw`
+        SELECT COUNT(*) as total FROM sos_requests s ${search} ${where}
       `;
-
-      const countParams = params.slice(0, whereClause ? params.length - 2 : 0);
-      const totalResult = await prisma.$queryRawUnsafe(
-        countQuery,
-        ...countParams
-      );
       const total = parseInt(totalResult[0].total);
 
       res.json({
@@ -286,7 +249,10 @@ router.get(
 router.put(
   "/:id/assign",
   protect,
-  [body("volunteerId").isInt().withMessage("Volunteer ID must be an integer")],
+  [
+    param("id").isInt({ min: 1, max: 2147483647 }).toInt(),
+    body("volunteerId").isInt({ min: 1, max: 2147483647 }).toInt(),
+  ],
   async (req, res) => {
     try {
       const errors = validationResult(req);
@@ -326,27 +292,32 @@ router.put(
         });
       }
 
-      // Update SOS assignment
-      const updatedSOS = await prisma.sOS.update({
-        where: { id: parseInt(id) },
-        data: {
-          assignedToId: volunteerId,
-          status: "ASSIGNED",
-        },
-        include: {
-          createdBy: {
-            select: { fullName: true, email: true },
+      const assignment = await prisma.$transaction(async (tx) => {
+        const result = await tx.sOS.updateMany({
+          where: { id, status: "NEW", assignedToId: null },
+          data: { assignedToId: volunteerId, status: "ASSIGNED" },
+        });
+        const sos = await tx.sOS.findUnique({
+          where: { id },
+          include: {
+            createdBy: { select: { fullName: true, email: true } },
+            assignedTo: { select: { fullName: true, email: true } },
           },
-          assignedTo: {
-            select: { fullName: true, email: true },
-          },
-        },
+        });
+        return { updated: result.count === 1, sos };
       });
+
+      if (!assignment.sos) {
+        return res.status(404).json({ success: false, message: "SOS request not found" });
+      }
+      if (!assignment.updated) {
+        return res.status(409).json({ success: false, message: "SOS is no longer open for assignment" });
+      }
 
       res.json({
         success: true,
         message: "SOS assigned successfully",
-        data: { sos: updatedSOS },
+        data: { sos: assignment.sos },
       });
     } catch (error) {
       console.error("Assign SOS error:", error);

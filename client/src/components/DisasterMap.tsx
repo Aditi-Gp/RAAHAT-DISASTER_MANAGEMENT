@@ -846,38 +846,30 @@ Troubleshooting steps:
         const durationMin = Math.round(safeRouteResult.duration / 60);
 
         const routeType = safeRouteResult.route
-          ? "Safe route"
+          ? "Suggested route"
           : "Nearest shelter (straight-line distance)";
         const routeNote = safeRouteResult.route
-          ? "Follow the green path to reach safety!"
+          ? "The green line shows the suggested route."
           : "Use your preferred navigation app for the best route.";
 
-        alert(`🚨 SOS Alert Sent Successfully!
+        alert(`SOS recorded in the Raahat prototype.
 
 🛣️ ${routeType} found to: ${safeRouteResult.shelter.name}
 📍 Distance: ${distanceKm} km
 ⏱️ Estimated time: ${durationMin} minutes
 🏠 Shelter capacity: ${safeRouteResult.shelter.capacity} people
 
-${routeNote}`);
+${routeNote}
+
+This app does not dispatch emergency services.`);
       } else {
         // Step 6: No safe route found - show error
         console.log("❌ No safe routes available");
         setError(
-          "No safe route available to any shelter. Please try alternative transportation or contact emergency services directly."
+          "No shelter route could be calculated."
         );
 
-        alert(`🚨 SOS Alert Sent Successfully!
-
-⚠️ Warning: No safe driving route could be calculated to any shelter at this time.
-
-Please consider:
-• Walking to the nearest safe area
-• Contacting emergency services: 112
-• Seeking shelter in nearby sturdy buildings
-• Waiting for emergency responders
-
-Your location has been shared with emergency services.`);
+        alert("SOS recorded in the Raahat prototype. No shelter route could be calculated. This app does not dispatch emergency services.");
       }
     } catch (error) {
       console.error("Error sending SOS alert:", error);

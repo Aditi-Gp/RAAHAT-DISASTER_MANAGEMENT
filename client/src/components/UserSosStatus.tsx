@@ -140,8 +140,8 @@ const UserSosStatus: React.FC<UserSosStatusProps> = ({ userLocation }) => {
             <span>Your SOS Alert is Active</span>
           </CardTitle>
           <CardDescription className="text-green-700">
-            Emergency services have been notified. Help is on the way. Here are
-            nearby safe shelters:
+            Your report is recorded in the Raahat prototype. This app does not
+            dispatch emergency services.
           </CardDescription>
         </CardHeader>
       </Card>
@@ -153,8 +153,8 @@ const UserSosStatus: React.FC<UserSosStatusProps> = ({ userLocation }) => {
             <span>Nearby Safe Shelters</span>
           </CardTitle>
           <CardDescription>
-            {shelters.length} shelter{shelters.length !== 1 ? "s" : ""} found
-            within 20km of your location
+            {shelters.length} shelter {shelters.length !== 1 ? "results" : "result"}
+            {" "}from the prototype data source
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -163,10 +163,6 @@ const UserSosStatus: React.FC<UserSosStatusProps> = ({ userLocation }) => {
               <Home className="h-12 w-12 text-gray-300 mx-auto mb-4" />
               <p className="text-gray-600">
                 No shelters found in your immediate area.
-              </p>
-              <p className="text-sm text-gray-500 mt-2">
-                Emergency services are aware of your location and will assist
-                you.
               </p>
             </div>
           ) : (

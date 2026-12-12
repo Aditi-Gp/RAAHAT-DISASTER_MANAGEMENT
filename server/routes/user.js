@@ -1,7 +1,9 @@
 const express = require("express");
-const { body, validationResult } = require("express-validator");
-const { PrismaClient } = require("@prisma/client");
+const { body, query, validationResult } = require("express-validator");
+const { Prisma, PrismaClient, Role } = require("@prisma/client");
 const { protect, authorize } = require("../middleware/auth");
+
+const { coordinates, radiusInMeters, geographyPoint } = require("../services/geography");
 
 const router = express.Router();
 const prisma = new PrismaClient();
@@ -9,11 +11,19 @@ const prisma = new PrismaClient();
 // Validation rules
 const locationValidation = [
   body("latitude")
+    .custom(value => typeof value === "number" || typeof value === "string")
+    .bail()
     .isFloat({ min: -90, max: 90 })
-    .withMessage("Latitude must be a number between -90 and 90"),
+    .withMessage("Latitude must be a number between -90 and 90")
+    .bail()
+    .toFloat(),
   body("longitude")
+    .custom(value => typeof value === "number" || typeof value === "string")
+    .bail()
     .isFloat({ min: -180, max: 180 })
-    .withMessage("Longitude must be a number between -180 and 180"),
+    .withMessage("Longitude must be a number between -180 and 180")
+    .bail()
+    .toFloat(),
 ];
 
 const updateProfileValidation = [
@@ -36,7 +46,7 @@ const updateProfileValidation = [
 ];
 
 // @route   PUT /api/user/location
-// @desc    Update user location (PostGIS point)
+// @desc    Update user location (native PostgreSQL point)
 // @access  Private (All logged-in users)
 router.put("/location", protect, locationValidation, async (req, res, next) => {
   try {
@@ -138,7 +148,7 @@ router.get("/me", protect, async (req, res, next) => {
           isAvailable: user.isAvailable,
           governmentIdUrl: user.governmentIdUrl,
           location:
-            user.latitude && user.longitude
+            user.latitude !== null && user.longitude !== null
               ? {
                   latitude: user.latitude,
                   longitude: user.longitude,
@@ -209,81 +219,63 @@ router.put("/me", protect, updateProfileValidation, async (req, res, next) => {
 // @route   GET /api/user/nearby
 // @desc    Get nearby users within a radius
 // @access  Private
-router.get("/nearby", protect, async (req, res, next) => {
-  try {
-    const { latitude, longitude, radius = 5000, roles } = req.query;
-
-    if (!latitude || !longitude) {
-      return res.status(400).json({
-        error: "Missing coordinates",
-        message: "Latitude and longitude are required",
-      });
+router.get(
+  "/nearby",
+  protect,
+  authorize("ADMIN", "SUPER_ADMIN", "DEPARTMENT", "VOLUNTEER"),
+  [
+    ...coordinates(),
+    radiusInMeters(),
+    query("roles").optional().isString().bail()
+      .custom(value => value.split(",").every(role => Object.hasOwn(Role, role)))
+      .withMessage("Invalid role filter"),
+  ],
+  async (req, res, next) => {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ success: false, message: "Validation failed", errors: errors.array() });
     }
 
-    let roleFilter = "";
-    if (roles) {
-      const roleArray = roles
-        .split(",")
-        .map((role) => `'${role}'`)
-        .join(",");
-      roleFilter = `AND role IN (${roleArray})`;
-    }
-
-    // Find nearby users using PostgreSQL native point distance calculation
-    let query = `
-      SELECT id, email, "fullName", phone, role, "isVerified", "isAvailable",
-             location[0] as longitude, location[1] as latitude,
-             point(${parseFloat(longitude)}, ${parseFloat(latitude)}) <-> location as distance
-      FROM users 
-      WHERE location IS NOT NULL 
-        AND id != ${req.user.id}
-        AND "isAvailable" = true
-        AND "isVerified" = true
-    `;
-
-    if (roleFilter) {
-      query += ` ${roleFilter}`;
-    }
-
-    query += `
-        AND point(${parseFloat(longitude)}, ${parseFloat(latitude)}) <-> location <= ${parseFloat(radius) / 111000.0}
-      ORDER BY distance ASC
-      LIMIT 50
-    `;
-
-    const nearbyUsers = await prisma.$queryRawUnsafe(query);
-
-    res.json({
-      success: true,
-      message: `Found ${nearbyUsers.length} users within ${radius}m`,
-      data: {
-        users: nearbyUsers.map((user) => ({
-          id: user.id,
-          email: user.email,
-          fullName: user.fullName,
-          phone: user.phone,
-          role: user.role,
-          isVerified: user.isVerified,
-          isAvailable: user.isAvailable,
-          location: {
-            latitude: user.latitude,
-            longitude: user.longitude,
+    try {
+      const { latitude, longitude, radius = 5000, roles } = req.query;
+      const roleList = roles?.split(",");
+      const roleFilter = roleList
+        ? Prisma.sql`AND role IN (${Prisma.join(roleList.map(role => Prisma.sql`${role}::"Role"`))})`
+        : Prisma.empty;
+      const nearbyUsers = await prisma.$queryRaw`
+        SELECT id, email, "fullName", phone, role, "isVerified", "isAvailable",
+          location[0] AS longitude, location[1] AS latitude,
+          ST_Distance(location_geography, search.center) AS "distanceMeters"
+        FROM users
+        CROSS JOIN (SELECT ${geographyPoint(longitude, latitude)} AS center) search
+        WHERE id <> ${req.user.id}
+          AND "isAvailable" AND "isVerified"
+          AND ST_DWithin(location_geography, search.center, ${Number(radius)})
+          ${roleFilter}
+        ORDER BY "distanceMeters", id
+        LIMIT 50
+      `;
+      res.json({
+        success: true,
+        message: `Found ${nearbyUsers.length} users within ${radius}m`,
+        data: {
+          users: nearbyUsers.map(({ latitude, longitude, distanceMeters, ...user }) => ({
+            ...user,
+            location: { latitude, longitude },
+            distance: Math.round(distanceMeters),
+            distanceMeters,
+          })),
+          params: {
+            center: { latitude: Number(latitude), longitude: Number(longitude) },
+            radius: Number(radius),
+            roles: roleList || "all",
           },
-          distance: Math.round(user.distance * 111000), // Convert degrees to meters (approximate)
-        })),
-        params: {
-          center: {
-            latitude: parseFloat(latitude),
-            longitude: parseFloat(longitude),
-          },
-          radius: parseFloat(radius),
-          roles: roles ? roles.split(",") : "all",
         },
-      },
-    });
-  } catch (error) {
-    next(error);
+      });
+    } catch (error) {
+      next(error);
+    }
   }
-});
+);
 
 module.exports = router;
