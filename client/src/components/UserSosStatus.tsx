@@ -83,12 +83,10 @@ const UserSosStatus: React.FC<UserSosStatusProps> = ({ userLocation }) => {
     return "text-red-600";
   };
 
-  const handleGetDirections = (shelter: Shelter) => {
-    // Open in user's preferred map application
-    const url = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
-      shelter.address
-    )}&travelmode=driving`;
-    window.open(url, "_blank");
+  const openShelterMap = (shelter: Shelter) => {
+    const url = new URL("https://www.openstreetmap.org/search");
+    url.searchParams.set("query", shelter.address);
+    window.open(url, "_blank", "noopener,noreferrer");
   };
 
   if (loading) {
@@ -216,12 +214,12 @@ const UserSosStatus: React.FC<UserSosStatusProps> = ({ userLocation }) => {
 
                     <div className="flex space-x-2">
                       <Button
-                        onClick={() => handleGetDirections(shelter)}
+                        onClick={() => openShelterMap(shelter)}
                         className="flex-1"
                         size="sm"
                       >
                         <MapPin className="h-4 w-4 mr-2" />
-                        Get Directions
+                        View on OpenStreetMap
                       </Button>
                       {shelter.contactNumber && (
                         <Button

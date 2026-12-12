@@ -108,8 +108,25 @@ interface NewSOSData {
   };
 }
 
-// Transform data to match our new DisasterMap component interface
-const transformDisasterData = () => {
+// Transform data to match our DisasterMap component interface
+const transformDisasterData = (apiDisasters: DisasterEvent[]) => {
+  if (apiDisasters.length > 0) {
+    return apiDisasters.map((event) => {
+      const ring = event.affectedArea?.coordinates?.[0] ?? [];
+      const polygon: [number, number][] = ring
+        .filter((coord) => Array.isArray(coord) && coord.length >= 2 && Number.isFinite(coord[0]) && Number.isFinite(coord[1]))
+        .map(([lng, lat]) => [lat, lng]);
+      return {
+        id: event.id.toString(),
+        latitude: event.center?.latitude ?? 0,
+        longitude: event.center?.longitude ?? 0,
+        type: event.disasterType.toLowerCase(),
+        severity: event.isActive ? "critical" : "low",
+        name: event.eventName,
+        affectedArea: polygon.length >= 3 ? polygon : undefined,
+      };
+    });
+  }
   return disasterData.map((disaster) => ({
     id: disaster.id.toString(),
     latitude: disaster.latitude,
@@ -139,8 +156,6 @@ const transformSOSData = (alerts: SOSAlert[]) => {
       id: alert.id.toString(),
       latitude: alert.coordinates!.lat,
       longitude: alert.coordinates!.lng,
-      timestamp: new Date(alert.createdAt),
-      userId: alert.createdBy.toString(),
     }));
 };
 
@@ -300,9 +315,8 @@ const safeShelters = [
 ];
 
 export const DisasterMapPage = () => {
-  const [_isSendingSOS, _setIsSendingSOS] = useState(false);
-  const [_sosMessage, _setSosMessage] = useState("");
   const [sosAlerts, setSosAlerts] = useState<SOSAlert[]>([]);
+  const [showSampleSOS, setShowSampleSOS] = useState(false);
   const [disasters, setDisasters] = useState<DisasterEvent[]>([]);
   const [isLoadingData, setIsLoadingData] = useState(true);
   const [isLoadingDisasters, setIsLoadingDisasters] = useState(true);
@@ -398,6 +412,7 @@ export const DisasterMapPage = () => {
         ) {
           // Use fallback data for regular users or unauthenticated users
           setSosAlerts(initialSosAlerts);
+          setShowSampleSOS(true);
           setIsLoadingData(false);
           return;
         }
@@ -415,14 +430,17 @@ export const DisasterMapPage = () => {
             `✅ Loaded ${realSosData.length} real SOS alerts from database`
           );
           setSosAlerts(realSosData);
+          setShowSampleSOS(false);
         } else {
           console.log("⚠️ No real SOS data available, using fallback data");
           setSosAlerts(initialSosAlerts);
+          setShowSampleSOS(true);
         }
       } catch (error) {
         console.error("❌ Failed to fetch real SOS data:", error);
         console.log("📋 Using fallback static data");
         setSosAlerts(initialSosAlerts);
+        setShowSampleSOS(true);
       } finally {
         setIsLoadingData(false);
       }
@@ -641,16 +659,7 @@ export const DisasterMapPage = () => {
   //   }
   // };
 
-  const handleRouteGenerated = (route: unknown) => {
-    console.log("Route generated:", route);
-    toast({
-      title: "Route Generated",
-      description:
-        "Emergency route has been calculated and displayed on the map.",
-    });
-  };
-
-  const transformedDisasters = transformDisasterData();
+  const transformedDisasters = transformDisasterData(disasters);
   const transformedSOSAlerts = transformSOSData(sosAlerts);
 
   return (
@@ -732,11 +741,7 @@ export const DisasterMapPage = () => {
         <CardHeader>
           <CardTitle>Interactive Disaster Map</CardTitle>
           <CardDescription>
-            Real-time Google Maps view showing disasters, SOS alerts, and safe
-            shelters.
-            {user?.role === "ADMIN"
-              ? " As admin, you can select SOS alerts and shelters to generate routes."
-              : " Click the red SOS button to send emergency alerts."}
+            Incident markers, SOS searches, and sample shelters
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -753,8 +758,9 @@ export const DisasterMapPage = () => {
                 disasters={transformedDisasters}
                 sosAlerts={transformedSOSAlerts}
                 safeShelters={safeShelters}
-                isAdmin={user?.role === "ADMIN"}
-                onRouteGenerated={handleRouteGenerated}
+                isAdmin={user?.role === "ADMIN" || user?.role === "SUPER_ADMIN"}
+                canSearchNearby={["ADMIN", "SUPER_ADMIN", "VOLUNTEER", "DEPARTMENT"].includes(user?.role ?? "")}
+                sampleSOS={showSampleSOS}
               />
 
               {/* Legend */}

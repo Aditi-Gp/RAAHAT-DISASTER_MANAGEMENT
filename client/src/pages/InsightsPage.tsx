@@ -72,6 +72,11 @@ export const InsightsPage = () => {
   const [sosRequest, setSosRequest] = useState<SOSRequestData | null>(null);
   const [showSOSDialog, setShowSOSDialog] = useState(false);
   const [showMapDialog, setShowMapDialog] = useState(false);
+  const [routeTarget, setRouteTarget] = useState<{
+    id: string;
+    latitude: number;
+    longitude: number;
+  } | null>(null);
   const [volunteerLocation, setVolunteerLocation] = useState<{
     lat: number;
     lng: number;
@@ -96,6 +101,13 @@ export const InsightsPage = () => {
       newSocket.on("sos-request", (sosData: SOSRequestData) => {
         console.log("🚨 SOS request received:", sosData);
         setSosRequest(sosData);
+        if (sosData.location) {
+          setRouteTarget({
+            id: sosData.sosId?.toString() || "emergency",
+            latitude: sosData.location.latitude,
+            longitude: sosData.location.longitude,
+          });
+        }
         setShowSOSDialog(true);
 
         toast({
@@ -150,7 +162,16 @@ export const InsightsPage = () => {
     setSosRequest(null);
   };
 
-  const handleViewRoute = () => {
+  const handleViewRoute = (target?: { id: string; latitude: number; longitude: number }) => {
+    if (target) {
+      setRouteTarget(target);
+    } else if (sosRequest?.location) {
+      setRouteTarget({
+        id: sosRequest.sosId?.toString() || "emergency",
+        latitude: sosRequest.location.latitude,
+        longitude: sosRequest.location.longitude,
+      });
+    }
     setShowMapDialog(true);
   };
 
@@ -327,10 +348,16 @@ export const InsightsPage = () => {
                         >
                           {alert.status}
                         </Badge>
-                        {alert.status === "ASSIGNED" && (
+                        {alert.status === "ASSIGNED" && alert.coordinates && (
                           <Button
                             size="sm"
-                            onClick={handleViewRoute}
+                            onClick={() =>
+                              handleViewRoute({
+                                id: alert.id.toString(),
+                                latitude: alert.coordinates!.lat,
+                                longitude: alert.coordinates!.lng,
+                              })
+                            }
                             className="bg-blue-600 hover:bg-blue-700"
                           >
                             <Navigation className="h-3 w-3 mr-1" />
@@ -629,48 +656,56 @@ export const InsightsPage = () => {
             </DialogDescription>
           </DialogHeader>
 
-          <div className="h-[500px] w-full">
-            {sosRequest && volunteerLocation && (
-              <DisasterMap
-                disasters={[]}
-                sosAlerts={[
-                  {
-                    id: sosRequest.sosId?.toString() || "emergency",
-                    latitude: sosRequest.location?.latitude || 0,
-                    longitude: sosRequest.location?.longitude || 0,
-                    timestamp: new Date(sosRequest.createdAt || new Date()),
-                    userId: "emergency",
-                  },
-                ]}
-                safeShelters={[]}
-                isAdmin={true}
-                onRouteGenerated={(route) => {
-                  console.log("Route generated for volunteer:", route);
-                  toast({
-                    title: "Route Ready",
-                    description: "Navigation route has been calculated.",
-                  });
-                }}
-              />
+          <div className="max-h-[65vh] w-full overflow-y-auto space-y-2">
+            {routeTarget ? (
+              <>
+                {!volunteerLocation && (
+                  <p className="text-sm text-amber-700">
+                    Your browser location is unavailable. Click &ldquo;Use my location&rdquo; on the map to route from your position.
+                  </p>
+                )}
+                <DisasterMap
+                  disasters={[]}
+                  sosAlerts={[routeTarget]}
+                  safeShelters={
+                    volunteerLocation
+                      ? []
+                      : [
+                          {
+                            id: routeTarget.id,
+                            name: "Emergency site",
+                            capacity: 0,
+                            latitude: routeTarget.latitude,
+                            longitude: routeTarget.longitude,
+                          },
+                        ]
+                  }
+                  routeEndpoints={
+                    volunteerLocation
+                      ? {
+                          origin: {
+                            latitude: volunteerLocation.lat,
+                            longitude: volunteerLocation.lng,
+                          },
+                          destination: {
+                            latitude: routeTarget.latitude,
+                            longitude: routeTarget.longitude,
+                          },
+                        }
+                      : undefined
+                  }
+                />
+              </>
+            ) : (
+              <p className="text-sm text-gray-600">
+                Select an emergency alert with coordinates to view the route.
+              </p>
             )}
           </div>
 
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowMapDialog(false)}>
               Close
-            </Button>
-            <Button
-              onClick={() => {
-                // Open in external navigation app
-                if (sosRequest && sosRequest.location) {
-                  const url = `https://www.google.com/maps/dir/?api=1&destination=${sosRequest.location.latitude},${sosRequest.location.longitude}&travelmode=driving`;
-                  window.open(url, "_blank");
-                }
-              }}
-              className="bg-blue-600 hover:bg-blue-700"
-            >
-              <Navigation className="h-4 w-4 mr-2" />
-              Start Navigation
             </Button>
           </DialogFooter>
         </DialogContent>

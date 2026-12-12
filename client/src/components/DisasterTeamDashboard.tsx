@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { AlertTriangle, Bot, MapPin, Clock, Users, Wrench, Route, Navigation } from 'lucide-react';
+import DisasterMap from './DisasterMap';
 
 export const DisasterTeamDashboard = () => {
   const [isRouteDialogOpen, setIsRouteDialogOpen] = useState(false);
@@ -166,46 +167,38 @@ export const DisasterTeamDashboard = () => {
                     View Recommended Route
                   </Button>
                 </DialogTrigger>
-                <DialogContent className="max-w-2xl">
+                <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
                   <DialogHeader>
                     <DialogTitle className="flex items-center space-x-2">
                       <Navigation className="h-5 w-5" />
                       <span>Recommended Safe Route</span>
                     </DialogTitle>
                     <DialogDescription>
-                      Optimized path to staging area avoiding flood zones and traffic congestion
+                      Sample staging-area route calculated through the Raahat OSRM endpoint
                     </DialogDescription>
                   </DialogHeader>
                   <div className="space-y-4">
-                    {/* Static Map Image Placeholder */}
-                    <div className="w-full h-64 bg-gradient-to-br from-green-100 to-blue-100 rounded-lg border-2 border-dashed border-gray-300 flex items-center justify-center">
-                      <div className="text-center">
-                        <MapPin className="h-12 w-12 text-gray-400 mx-auto mb-2" />
-                        <p className="text-gray-600 font-medium">Interactive Route Map</p>
-                        <p className="text-sm text-gray-500">Safe path highlighted in green</p>
-                        <p className="text-sm text-gray-500">Avoid red zones (flooded areas)</p>
-                      </div>
-                    </div>
-                    
+                    <DisasterMap
+                      disasters={[]}
+                      sosAlerts={[
+                        { id: 'sample-incident-andheri', latitude: 19.1136, longitude: 72.8697 },
+                      ]}
+                      safeShelters={[
+                        { id: 'staging-mumbai', name: 'Mumbai Relief Center (Sample)', capacity: 400, latitude: 19.076, longitude: 72.8777 },
+                      ]}
+                      routeEndpoints={{
+                        origin: { latitude: 19.1136, longitude: 72.8697 },
+                        destination: { latitude: 19.076, longitude: 72.8777 },
+                      }}
+                    />
+
                     {/* Route Instructions */}
                     <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
-                      <h4 className="font-medium text-amber-800 mb-2">⚠ Important Instructions</h4>
+                      <h4 className="font-medium text-amber-800 mb-2">⚠ Advisory</h4>
                       <ul className="text-sm text-amber-700 space-y-1">
-                        <li>• Route is clear of flooding as of last update (5 mins ago)</li>
-                        <li>• Caution advised near Western Express Highway due to heavy traffic</li>
-                        <li>• Estimated travel time: 25-30 minutes</li>
-                        <li>• Alternative route available via Eastern Freeway (+10 mins)</li>
+                        <li>• Road route is requested from the OSRM backend when configured</li>
+                        <li>• Live flood closures and traffic conditions are not automatically verified</li>
                       </ul>
-                    </div>
-                    
-                    <div className="flex space-x-2">
-                      <Button className="flex-1">
-                        <Navigation className="h-4 w-4 mr-2" />
-                        Start Navigation
-                      </Button>
-                      <Button variant="outline" className="flex-1">
-                        Download Route
-                      </Button>
                     </div>
                   </div>
                 </DialogContent>
