@@ -35,9 +35,6 @@ interface DisasterMapProps {
 const center: LatLngTuple = [20.5937, 78.9629];
 const osmAttribution = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 const cartoKey = import.meta.env.VITE_CARTO_BASEMAP_KEY;
-const cartoUrl = cartoKey
-  ? `https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(cartoKey)}`
-  : "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png";
 const exampleZones: { label: string; points: LatLngTuple[] }[] = [
   { label: "Sample flood area", points: [[25.0961, 85.3131], [25.5941, 85.1376], [25.644, 85.9063], [25.2048, 86.083]] },
   { label: "Sample earthquake area", points: [[31.1048, 77.1734], [32.0836, 77.5719], [31.8853, 78.0747], [31.2256, 77.7089]] },
@@ -208,11 +205,11 @@ export default function DisasterMap({
           <LayersControl.BaseLayer checked name="OpenStreetMap">
             <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" attribution={osmAttribution} maxZoom={19} eventHandlers={tileEvents} />
           </LayersControl.BaseLayer>
-          <LayersControl.BaseLayer name="CARTO Voyager">
-            <TileLayer url={cartoUrl}
+          {cartoKey && <LayersControl.BaseLayer name="CARTO Voyager">
+            <TileLayer url={`https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(cartoKey)}`}
               attribution={`${osmAttribution} &copy; <a href="https://carto.com/attributions">CARTO</a>`}
               maxZoom={19} eventHandlers={tileEvents} />
-          </LayersControl.BaseLayer>
+          </LayersControl.BaseLayer>}
         </LayersControl>
         {location && <CircleMarker center={position(location)} radius={7} pathOptions={{ color: "#2563eb" }}><Popup>Your location</Popup></CircleMarker>}
         {disasters.filter(isPoint).map(disaster => <CircleMarker key={disaster.id} center={position(disaster)} radius={9}
